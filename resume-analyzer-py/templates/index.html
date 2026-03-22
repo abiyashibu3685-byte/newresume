@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeIQ – AI Resume Analyzer (Python Edition)</title>
+  <meta name="description" content="AI-powered resume analyzer using Python/Flask and NLP." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+</head>
+<body>
+
+<!-- ── Background Orbs ── -->
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- ── Navbar ── -->
+<nav class="navbar" role="navigation">
+  <a href="#" class="nav-logo">
+    <span class="logo-icon">🐍</span>ResumeIQ
+  </a>
+  <span class="nav-badge">Python Powered</span>
+</nav>
+
+<!-- ── Hero ── -->
+<header class="hero" id="home">
+  <div class="hero-tag">
+    <span class="dot"></span>
+    Flask + spaCy Resume Intelligence
+  </div>
+  <h1>
+    Analyze Your Resume.<br/>
+    <span class="gradient-text">Close the Skill Gap.</span>
+  </h1>
+  <p>
+    Upload your resume (PDF/DOCX/TXT), compare it with any job description, and get an instant Python-powered NLP analysis.
+  </p>
+</header>
+
+<!-- ── Main App ── -->
+<main class="container section">
+
+  <!-- ── Input Section ── -->
+  <div class="upload-grid" id="input-section">
+
+    <!-- Resume Panel -->
+    <div class="glass-card upload-panel">
+      <div class="section-label">📄 Step 1</div>
+      <div class="section-title">Your Resume</div>
+      <div class="section-desc mb-4">Upload a file or paste the text below</div>
+
+      <div class="drop-zone" id="drop-zone">
+        <div id="drop-zone-label">
+          <span class="drop-icon">📂</span>
+          <h3>Click to Upload Resume</h3>
+          <p>Supports PDF, DOCX, TXT</p>
+        </div>
+        <input type="file" id="file-input" accept=".pdf,.docx,.txt" aria-label="Upload resume file" />
+      </div>
+
+      <div class="divider-or">or paste resume text</div>
+
+      <textarea id="resume-textarea" class="resume-text" placeholder="Paste resume content here..."></textarea>
+    </div>
+
+    <!-- Job Description Panel -->
+    <div class="glass-card jd-panel">
+      <div class="section-label">💼 Step 2</div>
+      <div class="section-title">Job Description</div>
+      <div class="section-desc mb-4">Select a role template or paste a real JD</div>
+
+      <select id="job-role-select" class="job-role-select">
+        <option value="">— Select a role (optional) —</option>
+        {% for role in roles %}
+        <option value="{{ role }}">{{ role }}</option>
+        {% endfor %}
+      </select>
+
+      <div class="divider-or">+ paste job description</div>
+
+      <textarea id="jd-textarea" class="resume-text" style="height:200px" placeholder="Paste JD here..."></textarea>
+    </div>
+
+  </div><!-- end upload-grid -->
+
+  <!-- ── Action Buttons ── -->
+  <div class="action-bar">
+    <button class="btn btn-primary" id="analyze-btn" onclick="analyzeResume()">
+      🚀 Run Python Analysis
+    </button>
+    <button class="btn btn-secondary" onclick="clearAll()">
+      🗑️ Clear
+    </button>
+  </div>
+
+  <!-- ── Loading ── -->
+  <div class="loading glass-card" id="loading-indicator">
+    <div class="spinner"></div>
+    <p>Processing with Python NLP Engine...<br/>
+    <span style="font-size:0.8rem;color:var(--text-muted)">Running spaCy entity extraction...</span></p>
+  </div>
+
+  <!-- ── Results ── -->
+  <section class="results-section" id="results-section">
+
+    <!-- Score Dashboard -->
+    <div class="glass-card score-dashboard mb-6">
+      <div class="score-ring-container">
+        <svg class="score-ring-svg" viewBox="0 0 120 120" width="160" height="160">
+          <circle class="score-ring-bg" cx="60" cy="60" r="54"/>
+          <circle class="score-ring-fill" cx="60" cy="60" r="54" id="score-ring-fill" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+        </svg>
+        <div class="score-center">
+          <div class="score-value" id="score-value">0%</div>
+          <div class="score-label" id="score-label-text">Match</div>
+        </div>
+      </div>
+
+      <div class="score-info">
+        <h2>Resume Match Score</h2>
+        <p id="score-desc">Deep NLP analysis results below.</p>
+
+        <!-- Quick Stats -->
+        <div class="chip-row mt-4">
+          <span class="chip">🛠 <strong id="stat-total-skills">0</strong> Skills</span>
+          <span class="chip">✅ <strong id="stat-matched">0</strong> Matched</span>
+          <span class="chip">❌ <strong id="stat-missing">0</strong> Missing</span>
+          <span class="chip">⏳ <strong id="stat-years">N/A</strong> Exp</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Result Tabs ── -->
+    <div class="tabs">
+      <button class="tab active" data-tab="tab-skills">🛠 Skills</button>
+      <button class="tab" data-tab="tab-gap">🎯 Skill Gap</button>
+      <button class="tab" data-tab="tab-recommendations">💡 Recommendations</button>
+      <button class="tab" data-tab="tab-experience">💼 Experience</button>
+    </div>
+
+    <!-- Skills Tab -->
+    <div class="tab-content active glass-card" id="tab-skills" style="padding:28px">
+      <div id="skills-container"></div>
+    </div>
+
+    <!-- Skill Gap Tab -->
+    <div class="tab-content glass-card" id="tab-gap" style="padding:28px">
+      <div id="gap-container"></div>
+    </div>
+
+    <!-- Recommendations Tab -->
+    <div class="tab-content glass-card" id="tab-recommendations" style="padding:28px">
+      <div id="rec-container"></div>
+    </div>
+
+    <!-- Experience Tab -->
+    <div class="tab-content glass-card" id="tab-experience" style="padding:28px">
+      <div id="experience-container"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+  <p>🐍 Built with Python, Flask & spaCy</p>
+</footer>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
